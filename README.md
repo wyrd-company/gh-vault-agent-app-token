@@ -288,7 +288,7 @@ no stored login exists, the command follows the real `gh`'s normal behavior.
 
 ## Development
 
-Go 1.25 or later is required by the Azure SDK dependencies.
+Building from source requires Go 1.26 or later because of the Azure SDK dependencies.
 
 ```sh
 go test ./...
