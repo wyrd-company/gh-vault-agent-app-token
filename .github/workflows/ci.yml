@@ -21,7 +21,7 @@ jobs:
       - uses: wyrd-company/intentional@e060336ee919d107c27a16bceb32120c63d781f1 # 0.6.1
         with:
           command: check
-          intentional-version: 0.5.0
+          intentional-version: 0.6.1
 
   test:
     strategy:
