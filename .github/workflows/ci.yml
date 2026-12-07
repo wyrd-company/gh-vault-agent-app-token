@@ -35,6 +35,9 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test ./...
+      - name: Build release binaries
+        if: matrix.os == 'ubuntu-latest'
+        run: bash script/build.sh ci
 
   integration:
     runs-on: ubuntu-latest
