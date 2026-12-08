@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: wyrd-company/intentional@e060336ee919d107c27a16bceb32120c63d781f1 # 0.6.1
+      - uses: wyrd-company/intentional@96feb7d8e6764ae63331d446709ed90d5aa2b2bd # 0.6.2
         with:
           command: check
           intentional-version: 0.6.1
