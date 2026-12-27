@@ -1,0 +1,40 @@
+name: Smoke test a gh-vault-agent-app-token release binary
+description: Runs the staged gh-vault-agent-app-token binary on its native runner and verifies its help output.
+
+inputs:
+  target:
+    description: The build target as <os>-<arch>, such as linux-amd64 or windows-amd64.
+    required: true
+  version:
+    description: The release version of gh-vault-agent-app-token.
+    required: true
+  files-directory:
+    description: The folder holding every build's checked files.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Run binary help check
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+        VERSION: ${{ inputs.version }}
+        FILES_DIRECTORY: ${{ inputs.files-directory }}
+      run: |
+        set -euo pipefail
+        if [[ "${RUNNER_OS:-}" == Windows ]]; then
+          FILES_DIRECTORY="$(cygpath -u "$FILES_DIRECTORY")"
+        fi
+        ext=""
+        if [[ "$TARGET" == windows-* ]]; then
+          ext=".exe"
+        fi
+        binary="$FILES_DIRECTORY/gh-vault-agent-app-token_${VERSION}_${TARGET}${ext}"
+        test -f "$binary" || { echo "::error::Missing release binary: $binary"; exit 1; }
+        chmod +x "$binary" 2>/dev/null || true
+        output="$("$binary" --help 2>&1)"
+        grep -Fq -- 'gh vault-agent-app-token' <<< "$output" || {
+          echo "::error::Unexpected --help output from $binary: $output"
+          exit 1
+        }

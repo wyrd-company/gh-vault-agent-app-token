@@ -1,0 +1,69 @@
+name: Build a gh-vault-agent-app-token release binary
+description: Cross-compiles gh-vault-agent-app-token for one platform in the gh extension asset naming layout.
+
+inputs:
+  target:
+    description: The build target as <os>-<arch>, such as linux-amd64 or windows-amd64.
+    required: true
+  output-directory:
+    description: The folder to write the compiled binary to.
+    required: true
+  rehearsal:
+    description: Whether this is a rehearsal of a commit that has no version tag.
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Install Intentional for rehearsal version lookup
+      if: inputs.rehearsal == 'true'
+      uses: ./.github/actions/intentional
+
+    - name: Resolve target and version
+      id: choose
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+        REHEARSAL: ${{ inputs.rehearsal }}
+      run: |
+        set -euo pipefail
+        case "$TARGET" in
+          linux-amd64)   goos=linux;   goarch=amd64; ext="" ;;
+          linux-arm64)   goos=linux;   goarch=arm64; ext="" ;;
+          darwin-arm64)  goos=darwin;  goarch=arm64; ext="" ;;
+          windows-amd64) goos=windows; goarch=amd64; ext=".exe" ;;
+          *) echo "::error::Unsupported target: $TARGET"; exit 1 ;;
+        esac
+        case "$REHEARSAL" in
+          true)
+            version="$(bash .github/actions/intentional-release/builds/version.sh gh-vault-agent-app-token)"
+            ;;
+          false)
+            test "$GITHUB_REF_TYPE" = tag
+            version="$GITHUB_REF_NAME"
+            ;;
+          *) echo "::error::rehearsal must be true or false, not '$REHEARSAL'."; exit 1 ;;
+        esac
+        {
+          printf 'goos=%s\ngoarch=%s\next=%s\nversion=%s\n' "$goos" "$goarch" "$ext" "$version"
+        } >> "$GITHUB_OUTPUT"
+
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      with:
+        go-version-file: go.mod
+
+    - name: Build binary
+      shell: bash
+      env:
+        GOOS: ${{ steps.choose.outputs.goos }}
+        GOARCH: ${{ steps.choose.outputs.goarch }}
+        EXT: ${{ steps.choose.outputs.ext }}
+        VERSION: ${{ steps.choose.outputs.version }}
+        TARGET: ${{ inputs.target }}
+        OUTPUT_DIRECTORY: ${{ inputs.output-directory }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$OUTPUT_DIRECTORY"
+        CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" \
+          -o "$OUTPUT_DIRECTORY/gh-vault-agent-app-token_${VERSION}_${TARGET}${EXT}" .
