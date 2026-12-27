@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+### Fixes
+
+- Building from source now requires Go 1.26 or later.
+
 ## 0.4.1
 
 ### Features
