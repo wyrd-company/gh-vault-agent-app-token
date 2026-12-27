@@ -311,25 +311,8 @@ intentional add --release-unit gh-vault-agent-app-token:patch --message "Describ
 intentional check
 ```
 
-Intentional derives the current version from Git tags, not `go.mod`. Fetch the
-tags and start a release branch from an up-to-date `main`. Use the same
-Intentional version as CI. Save the plan outside the checkout, then apply it
-to update `CHANGELOG.md` and consume the included intents for a stable release:
+Intentional derives the current version from Git tags (bare versions without a `v` prefix), not `go.mod`. Releases are cut automatically by `.github/workflows/version.yml` (`Version`) after the `ci` workflow passes on `main` when pending intents exist (and again when an in-flight release ends). Do not manually run `intentional apply` or push version tags—doing so consumes pending intents before `version.yml` can cut the release, and `.github/workflows/release.yml` (`Release`) is dispatched by `version.yml` rather than triggered by tag pushes.
 
-```sh
-git fetch origin --tags
-release_plan="$(mktemp)"
-intentional plan > "$release_plan"
-intentional apply
-```
+`version.yml` commits the updated `CHANGELOG.md` and consumed intents to `main`, tags the release commit, and dispatches `.github/workflows/release.yml` at that tag to build, stage, smoke-test on native runners, and publish `gh-vault-agent-app-token_<tag>_<os>-<arch>` binaries (with `SHA256SUMS`) for `linux-amd64`, `linux-arm64`, `darwin-arm64`, and `windows-amd64`.
 
-Commit the changelog and intent changes and land them on `main` through the
-normal review process. From the resulting release commit, run
-`intentional tag --plan "$release_plan"` and push the exact tag it creates
-(for example, `git push origin tag 1.2.0`). Keep the plan file until the tag is
-created. For a prerelease, pass the same `--channel` to `plan`, `apply`, and
-`tag`.
-
-Tags use bare versions without a `v` prefix. The existing GitHub release
-workflow publishes `gh-vault-agent-app-token_<tag>_<os>-<arch>` binaries for
-linux/amd64, linux/arm64, darwin/arm64, and windows/amd64.
+To retry a failed release, re-run the failed jobs of the `Release` workflow run so only the failed jobs and downstream steps run again against the staged build. To abandon a failed release and unblock subsequent releases, dispatch `.github/workflows/abandon.yml` (`Abandon release`) on `main` with the release's version tag.
