@@ -16,9 +16,22 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Fetch version history for rehearsal
+      if: inputs.rehearsal == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        # The rehearsal build job uses a shallow checkout, while intentional
+        # status reads commit history and release tags.
+        if [[ "$(git rev-parse --is-shallow-repository)" == true ]]; then
+          git fetch --unshallow --tags origin
+        else
+          git fetch --tags origin
+        fi
+
     - name: Install Intentional for rehearsal version lookup
       if: inputs.rehearsal == 'true'
-      uses: ./.github/actions/intentional
+      uses: ./.github/actions/intentional-release/install
 
     - name: Resolve target and version
       id: choose
